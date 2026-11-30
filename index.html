@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>徒步目的地查找器</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>徒步目的地查找器</h1>
+  </header>
+
+  <!-- 设置：首次使用填高德 key（不硬编码，存本地） -->
+  <section id="settings" hidden>
+    <h2>设置（首次使用）</h2>
+    <p>粘贴你自己的高德 <strong>Web端(JS API)</strong> key。key 只存在本机浏览器 localStorage，不会上传。</p>
+    <label>JS API Key
+      <input id="amap-key" type="text" autocomplete="off" placeholder="粘贴 key">
+    </label>
+    <label>安全密钥 securityJsCode（新版 key 需要）
+      <input id="amap-security" type="text" autocomplete="off" placeholder="粘贴 securityJsCode，可留空">
+    </label>
+    <p class="hint">提示：key 需要把当前访问域名加入高德控制台的「域名白名单」。本地调试请加 <code>http://localhost</code> 或 <code>http://127.0.0.1</code>。</p>
+    <button id="save-settings">保存并进入</button>
+  </section>
+
+  <!-- 搜索表单（下一刀接搜索逻辑，现在只占位） -->
+  <section id="search" hidden>
+    <form id="search-form">
+      <label>时间预算（分钟）
+        <input id="time-budget" type="number" value="60" min="1" step="5">
+      </label>
+      <fieldset>
+        <legend>交通方式</legend>
+        <label><input type="checkbox" name="mode" value="walking" checked> 步行</label>
+        <label><input type="checkbox" name="mode" value="cycling" checked> 骑行</label>
+        <label><input type="checkbox" name="mode" value="driving" checked> 驾车</label>
+        <label><input type="checkbox" name="mode" value="transit" checked> 公交/地铁</label>
+      </fieldset>
+      <fieldset>
+        <legend>目的地标签</legend>
+        <label><input type="checkbox" name="tag" value="park" checked> 公园</label>
+        <label><input type="checkbox" name="tag" value="hike" checked> 登高</label>
+        <label><input type="checkbox" name="tag" value="fee"> 收费</label>
+      </fieldset>
+      <button type="submit">搜索</button>
+    </form>
+  </section>
+
+  <!-- 地图 -->
+  <div id="map"></div>
+
+  <!-- 结果列表（下一刀填充） -->
+  <ul id="results"></ul>
+
+  <script src="app.js"></script>
+</body>
+</html>

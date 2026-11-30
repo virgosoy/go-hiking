@@ -1,0 +1,15 @@
+:root { --accent: #2e7d32; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #222; }
+header { padding: 12px 16px; background: var(--accent); color: #fff; }
+header h1 { margin: 0; font-size: 18px; }
+section { padding: 16px; }
+h2 { margin-top: 0; }
+label { display: block; margin-bottom: 8px; }
+input[type=text], input[type=number] { width: 100%; padding: 8px; font-size: 16px; margin-top: 4px; }
+fieldset { border: 1px solid #ddd; border-radius: 4px; margin: 0 0 12px; }
+fieldset label { display: inline-block; margin-right: 12px; }
+button { padding: 10px 16px; font-size: 16px; background: var(--accent); color: #fff; border: 0; border-radius: 4px; }
+.hint { font-size: 13px; color: #666; }
+#map { height: 50vh; background: #eef2ee; }
+#results { list-style: none; padding: 16px; margin: 0; }
