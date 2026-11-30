@@ -1,46 +1,36 @@
+import { loadAMap, initMap, searchPlaces } from './amap.js';
+import { normalizePoi } from './domain.js';
+
 const STORAGE_KEY = 'go-hiking.settings';
-const SZ_CENTER = [114.0579, 22.5431]; // 深圳默认中心（定位失败时兜底）
+const SZ_CENTER = [114.0579, 22.5431];
+
+const state = { center: SZ_CENTER };
+let map = null;
+let startMarker = null;
+let resultMarkers = [];
 
 function loadSettings() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
   catch { return {}; }
 }
+function saveSettings(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
 
-function saveSettings(s) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-}
-
-// 动态加载高德 JS API v2.0，key 由用户提供（不硬编码）
-function loadAMap(key, securityJsCode) {
-  return new Promise((resolve, reject) => {
-    if (securityJsCode) {
-      window._AMapSecurityConfig = { securityJsCode };
-    }
-    const s = document.createElement('script');
-    s.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}`;
-    s.onload = resolve;
-    s.onerror = () => reject(new Error('高德 SDK 加载失败：请检查 key 是否正确，以及当前域名是否已加入高德「域名白名单」'));
-    document.head.appendChild(s);
-  });
-}
-
-function initMap() {
-  const map = new AMap.Map('map', { zoom: 12, center: SZ_CENTER });
-  AMap.plugin('AMap.Geolocation', () => {
-    const geo = new AMap.Geolocation({ enableHighAccuracy: true, timeout: 8000 });
-    geo.getCurrentPosition((status, result) => {
-      if (status === 'complete' && result.position) {
-        map.setCenter(result.position);
-        new AMap.Marker({ position: result.position, map });
-      }
+function locate() {
+  return new Promise((resolve) => {
+    AMap.plugin('AMap.Geolocation', () => {
+      const geo = new AMap.Geolocation({ enableHighAccuracy: true, timeout: 8000 });
+      geo.getCurrentPosition((status, result) => {
+        resolve(status === 'complete' && result.position ? result.position : SZ_CENTER);
+      });
     });
   });
-  return map;
 }
 
 async function boot(key, securityJsCode) {
   await loadAMap(key, securityJsCode);
-  window.__map = initMap();
+  state.center = await locate();
+  map = initMap('map', state.center);
+  startMarker = new AMap.Marker({ position: state.center, map, title: '起点' });
   document.getElementById('settings').hidden = true;
   document.getElementById('search').hidden = false;
 }
@@ -54,10 +44,7 @@ function init() {
   if (settings.key) {
     keyInput.value = settings.key;
     secInput.value = settings.securityJsCode || '';
-    boot(settings.key, settings.securityJsCode).catch(err => {
-      settingsEl.hidden = false;
-      alert(err.message);
-    });
+    boot(settings.key, settings.securityJsCode).catch(err => { settingsEl.hidden = false; alert(err.message); });
   } else {
     settingsEl.hidden = false;
   }
@@ -68,6 +55,61 @@ function init() {
     saveSettings(s);
     boot(s.key, s.securityJsCode).catch(err => alert(err.message));
   });
+
+  document.getElementById('search-form').addEventListener('submit', onSearch);
+}
+
+function selectedKeywords() {
+  const wantPark = document.querySelector('input[name=tag][value=park]').checked;
+  const wantHike = document.querySelector('input[name=tag][value=hike]').checked;
+  const kws = [];
+  if (wantPark) kws.push('公园');
+  if (wantHike) kws.push('山');
+  return kws.length ? kws : ['公园', '山'];
+}
+
+async function onSearch(e) {
+  e.preventDefault();
+  const byId = new Map();
+  for (const kw of selectedKeywords()) {
+    try {
+      const pois = await searchPlaces(kw, state.center, 10000);
+      for (const poi of pois) {
+        const place = normalizePoi(poi);
+        const key = place.id || place.name;
+        if (!byId.has(key)) byId.set(key, place);
+      }
+    } catch (err) {
+      console.warn(err.message);
+    }
+  }
+  renderPlaces([...byId.values()]);
+}
+
+function renderPlaces(places) {
+  resultMarkers.forEach(m => m.setMap(null));
+  resultMarkers = [];
+  const list = document.getElementById('results');
+  list.innerHTML = '';
+
+  for (const p of places) {
+    const tags = [];
+    if (p.isPark) tags.push('公园');
+    if (p.isHike) tags.push('登高');
+    if (p.fee === '可能收费') tags.push('收费');
+
+    const li = document.createElement('li');
+    li.textContent = tags.length ? `${p.name}（${tags.join(' / ')}）` : p.name;
+    list.appendChild(li);
+
+    resultMarkers.push(new AMap.Marker({ position: p.location, map, title: p.name }));
+  }
+
+  if (!places.length) {
+    const li = document.createElement('li');
+    li.textContent = '（无结果）';
+    list.appendChild(li);
+  }
 }
 
 init();
